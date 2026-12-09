@@ -2,7 +2,7 @@
 // ICONS FEATURE
 // =============================================================================
 
-import { FileView, MarkdownView, TFile, setIcon } from 'obsidian';
+import { FileView, MarkdownView, Platform, TFile, setIcon } from 'obsidian';
 
 import { EditorView } from '@codemirror/view';
 import { Feature } from '../../core/Feature';
@@ -15,9 +15,10 @@ import { clearIcons } from './clearIcons';
 import { createInlineIconExtension, refreshIconsEffect } from './codemirror-decoration';
 import { ResolvedIconConfig } from './types';
 import { CLASSES, OWN_CLASSES, SELECTORS } from './constants';
-import { cls, isTouchDevice } from '@wbe/utils';
+import { cls } from '@wbe/utils';
 
-const IS_TOUCH_DEVICE = isTouchDevice();
+// Obsidian's mobile UI, not maxTouchPoints: a touch-screen laptop keeps the desktop look
+const IS_MOBILE_UI = Platform.isMobile;
 
 const NO_ICON: ResolvedIconConfig = { icon: '', color: 'default', source: 'default' };
 
@@ -233,7 +234,7 @@ export class IconsFeature extends Feature {
 
 	private buildAddButton(path: string): HTMLElement {
 		const btn = createEl('button');
-		btn.className = cls(CLASSES.addIconBtn, IS_TOUCH_DEVICE && CLASSES.addIconBtnTouchDevice);
+		btn.className = cls(CLASSES.addIconBtn, IS_MOBILE_UI && CLASSES.addIconBtnTouchDevice);
 		btn.dataset.notionalPath = path;
 		const ico = createSpan();
 		ico.className = CLASSES.addIconBtnIcon;

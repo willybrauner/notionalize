@@ -1,6 +1,7 @@
-import { BasesView, Keymap, Notice, parsePropertyId } from 'obsidian';
+import { BasesView, Keymap, Notice, Platform, parsePropertyId } from 'obsidian';
 import { toMoment } from './dates/toMoment';
 import type { BasesPropertyId, BasesSortConfig, HoverPopover, HoverParent, QueryController, TFile } from 'obsidian';
+import type { ColorStore } from '../../services/colors/ColorStore';
 import type { IconStore } from '../../services/icons/IconStore';
 import {
 	CLASSES, DEFAULT_TIMED_MINUTES, DEFAULT_ZOOM, EDGE_EXTEND_THRESHOLD, MAX_RANGE_DAYS, MINUTE_STEP, OPTION_KEYS, ORDER_PROPERTY, ORDER_PROPERTY_ID, RANGE_PADDING_DAYS,
@@ -13,6 +14,7 @@ import { dayDiff } from './dates/dayDiff';
 import { startOfDay } from './dates/startOfDay';
 import { buildRows } from './layout/buildRows';
 import { clampSidebarWidth } from './layout/clampSidebarWidth';
+import { defaultSidebarCollapsed } from './layout/defaultSidebarCollapsed';
 import { computeRange } from './layout/computeRange';
 import { computeOrderValues } from './layout/computeOrderValues';
 import { findReorderRun } from './layout/findReorderRun';
@@ -67,7 +69,7 @@ interface DateChange {
 }
 
 export interface TimelineDeps {
-	getColorMap: () => Record<string, string>;
+	colors: ColorStore;
 	iconStore: IconStore;
 	// Opens the select/status picker (select-property feature); onChange fires before the write
 	openSelectPicker: (anchor: HTMLElement, fmKey: string, file: TFile, onChange: (value: string) => void) => void;
@@ -101,8 +103,11 @@ export class TimelineView extends BasesView implements HoverParent {
 	// Days to add on each side at the next render (infinite scroll)
 	private extendDays = { left: 0, right: 0 };
 	private lastWidth = 0;
+	// A phone-sized container: the list starts collapsed when nothing was chosen yet
+	private phoneCompact = false;
 	private resizeObserver: ResizeObserver | null = null;
 	private unsubscribeIcons: (() => void) | null = null;
+	private unsubscribeColors: (() => void) | null = null;
 	// Selection before the current rectangle (additive marquee)
 	private marqueeBase: string[] = [];
 	// Selected note paths (kept across re-renders)
@@ -132,12 +137,16 @@ export class TimelineView extends BasesView implements HoverParent {
 		this.resizeObserver.observe(this.containerEl);
 		// Icon picked/removed (from here or elsewhere) → refresh titles
 		this.unsubscribeIcons = this.deps.iconStore.onChange(() => this.onDataUpdated());
+		// Color picked or auto tag colors toggled → refresh chips and tag bars
+		this.unsubscribeColors = this.deps.colors.onChange(() => this.onDataUpdated());
 
 		// The container (not re-rendered) holds focus so keyboard shortcuts survive re-renders
 		this.containerEl.addClass(CLASSES.host);
 		this.containerEl.tabIndex = -1;
 		this.registerDomEvent(this.containerEl, 'pointerdown', () => this.containerEl.focus({ preventScroll: true }));
 		this.registerDomEvent(this.containerEl, 'keydown', evt => this.onKeyDown(evt));
+		// A touch-opened placement ghost hides when the press lands in another track
+		this.registerDomEvent(this.containerEl.ownerDocument, 'pointerdown', evt => this.hidePlacementGhost(evt.targetNode));
 	}
 
 	onunload(): void {
@@ -145,6 +154,8 @@ export class TimelineView extends BasesView implements HoverParent {
 		this.resizeObserver = null;
 		this.unsubscribeIcons?.();
 		this.unsubscribeIcons = null;
+		this.unsubscribeColors?.();
+		this.unsubscribeColors = null;
 		clearBodyDragState();
 		this.containerEl.removeClass(CLASSES.host);
 		this.containerEl.removeAttribute('tabindex');
@@ -197,7 +208,7 @@ export class TimelineView extends BasesView implements HoverParent {
 	}
 
 	private get sidebarCollapsed(): boolean {
-		return this.config.get(OPTION_KEYS.sidebarCollapsed) === true;
+		return defaultSidebarCollapsed(this.config.get(OPTION_KEYS.sidebarCollapsed), this.phoneCompact);
 	}
 
 	// List width set by dragging its edge (desktop width), default otherwise
@@ -232,6 +243,9 @@ export class TimelineView extends BasesView implements HoverParent {
 		const containerWidth = this.containerEl.clientWidth || 800;
 		this.lastWidth = containerWidth;
 		const isCompact = containerWidth < MOBILE_WIDTH;
+		// A phone also announces itself with Obsidian's body class (mobile emulation, popouts)
+		this.phoneCompact = isCompact
+			&& (Platform.isPhone || this.containerEl.ownerDocument.body.hasClass('is-phone'));
 		const fullSidebar = isCompact ? SIDEBAR_WIDTH_MOBILE : clampSidebarWidth(this.savedSidebarWidth, containerWidth);
 		this.sidebarWidth = this.showSidebar && !this.sidebarCollapsed ? fullSidebar : 0;
 		root.style.setProperty(SIDEBAR_CSS_VAR, `${this.sidebarWidth}px`);
@@ -258,6 +272,8 @@ export class TimelineView extends BasesView implements HoverParent {
 			onToday: () => this.scrollToDate(new Date(), 0.3, true),
 			onStep: dir => this.scroller?.scrollBy({ left: dir * this.visibleWidth() * 0.8, behavior: 'smooth' }),
 			onToggleSidebar: () => this.toggleSidebar(),
+			selectedCount: this.selection.size,
+			onDelete: () => this.requestDelete(),
 		});
 
 		const scroller = root.createDiv({ cls: CLASSES.scroller });
@@ -381,15 +397,14 @@ export class TimelineView extends BasesView implements HoverParent {
 		// End edge as a time: the default length of a timed note, the next midnight of a date-only one
 		const resizeEnd = !this.hours ? row.end : row.timed ? end : addDays(startOfDay(row.end), 1);
 		const bar = renderBar(
-			this.app, track, row, this.range, this.dayWidth, exact, properties, this.deps.getColorMap(), this.deps.iconStore,
+			this.app, track, row, this.range, this.dayWidth, exact, properties, this.deps.colors, this.deps.iconStore,
 			// Optimistic update: the chip changes immediately, Bases re-renders once the note is written
 			(group, fmKey) => this.deps.openSelectPicker(group, fmKey, row.file, value => {
-				renderSelectChip(group, value, this.deps.getColorMap(), CLASSES.editableProp);
+				renderSelectChip(group, value, this.deps.colors.map, CLASSES.editableProp);
 			}),
 		);
 		const title = bar.querySelector<HTMLElement>(`.${CLASSES.barTitle}`);
 		title?.addEventListener('mouseover', evt => this.hoverFile(row.file, evt, title));
-		bar.addEventListener('contextmenu', evt => this.showEntryMenu(evt, row.file, title));
 
 		attachBarDrag({
 			bar,
@@ -424,6 +439,7 @@ export class TimelineView extends BasesView implements HoverParent {
 				void this.commit(changes, startProp, endProp);
 			},
 			onClick: evt => this.onEntryClick(row.file, evt),
+			onMenu: evt => this.showEntryMenu(evt, row.file, title),
 			reorder: () => this.startReorder(row.file.path),
 			onReorderEnd: reorder => void this.endReorder(reorder),
 		});
@@ -606,9 +622,8 @@ export class TimelineView extends BasesView implements HoverParent {
 		this.render();
 	}
 
-	/** Shift-click toggles the note in the selection; a plain click opens it. */
-	private onEntryClick(file: TFile, evt: MouseEvent): void {
-		if (!evt.shiftKey) { this.openFile(file, evt); return; }
+	/** Shift-click (or the entry menu's Select) toggles the note in the selection. */
+	private toggleSelection(file: TFile): void {
 		const next = new Set(this.selection);
 		if (next.has(file.path)) next.delete(file.path);
 		else next.add(file.path);
@@ -617,16 +632,42 @@ export class TimelineView extends BasesView implements HoverParent {
 		this.containerEl.focus({ preventScroll: true });
 	}
 
+	/** Shift-click toggles the note in the selection; a plain click opens it. */
+	private onEntryClick(file: TFile, evt: MouseEvent): void {
+		if (!evt.shiftKey) { this.openFile(file, evt); return; }
+		this.toggleSelection(file);
+	}
+
 	private setSelection(paths: string[]): void {
 		this.selection = new Set(paths);
 		if (this.root) applySelection(this.root, this.selection);
 	}
 
+	/** A touch-opened placement ghost hides unless the press landed in its own track. */
+	private hidePlacementGhost(target: Node | null): void {
+		this.root?.querySelectorAll<HTMLElement>(`.${CLASSES.ghost}.${CLASSES.isVisible}`).forEach(ghost => {
+			if (!ghost.parentElement?.contains(target)) ghost.removeClass(CLASSES.isVisible);
+		});
+	}
+
+	/** Escape: hides every touch placement ghost. Returns true when one was visible. */
+	private hidePlacementGhosts(): boolean {
+		const ghosts = this.root?.querySelectorAll<HTMLElement>(`.${CLASSES.ghost}.${CLASSES.isVisible}`);
+		if (!ghosts?.length) return false;
+		ghosts.forEach(ghost => ghost.removeClass(CLASSES.isVisible));
+		return true;
+	}
+
 	private onKeyDown(evt: KeyboardEvent): void {
-		if (evt.key === 'Escape' && this.selection.size) {
-			evt.preventDefault();
-			this.setSelection([]);
-			this.marqueeBase = [];
+		if (evt.key === 'Escape') {
+			const hadGhost = this.hidePlacementGhosts();
+			if (this.selection.size) {
+				evt.preventDefault();
+				this.setSelection([]);
+				this.marqueeBase = [];
+			} else if (hadGhost) {
+				evt.preventDefault();
+			}
 		} else if ((evt.key === 'Backspace' || evt.key === 'Delete') && this.selection.size) {
 			evt.preventDefault();
 			this.requestDelete();
@@ -643,6 +684,7 @@ export class TimelineView extends BasesView implements HoverParent {
 			file,
 			source: VIEW_ID,
 			onRename: () => renameEntryTitle(this.app, titleEl, file),
+			selectable: { selected: inSelection, onToggle: () => this.toggleSelection(file) },
 			deleteCount: inSelection ? this.selection.size : 1,
 			onDelete: () => this.requestDelete(inSelection ? undefined : [file]),
 		});
