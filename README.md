@@ -144,7 +144,7 @@ Every feature is a toggle in _Settings → Notionalize_, with a link to its page
 
 ## Installation
 
-Notionalize needs Obsidian 1.10.2 or later (Bases), on desktop and mobile.
+Notionalize needs Obsidian 1.13.0 or later, on desktop and mobile.
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/willybrauner/notionalize/releases/latest).
 2. Put them in `<your vault>/.obsidian/plugins/notionalize/`.

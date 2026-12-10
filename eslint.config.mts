@@ -24,10 +24,7 @@ export default tseslint.config(
 	{
 		plugins: { obsidianmd },
 		rules: {
-			'obsidianmd/ui/sentence-case': ['error', { enforceCamelCaseLower: true, ignoreRegex: ['WebP', 'HEIC', 'HEIF', 'Google', 'macOS'] }],
-			// The declarative settings API needs Obsidian 1.13 (minAppVersion is 1.10.2),
-			// and the tab renders per-feature toggles, dependents and sub-settings by hand
-			'obsidianmd/settings-tab/prefer-setting-definitions': 'off',
+			'obsidianmd/ui/sentence-case': ['error', { enforceCamelCaseLower: true, ignoreRegex: ['WebP', 'Google', 'macOS'] }],
 		},
 	},
 	// Build and check scripts run in Node, outside Obsidian

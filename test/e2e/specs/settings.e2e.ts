@@ -29,7 +29,9 @@ describe('settings tab', () => {
 			const row = (app.setting.activeTab.containerEl as HTMLElement)
 				.querySelector('.notional-settings-feature[data-feature="media-drop"]');
 			const running = app.plugins.plugins.notionalize.features.isRunning('media-drop') as boolean;
-			const subSettings = row?.nextElementSibling?.classList.contains('notional-settings-sub') ?? false;
+			// Hidden sub-settings stay in the DOM: the next row is visible only while the feature is on
+			const next = row?.nextElementSibling as HTMLElement | null;
+			const subSettings = !!next?.classList.contains('notional-settings-sub') && next.isShown();
 			return row && running === on && subSettings === on ? { running, subSettings } : null;
 		};
 		const clickToggle = () => (app.setting.activeTab.containerEl as HTMLElement)

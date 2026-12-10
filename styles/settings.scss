@@ -20,13 +20,8 @@
 	color: var(--text-warning);
 }
 
-// Sub-settings of a feature, under its toggle
-.notional-settings-sub {
+// Sub-settings of a feature, rows under its toggle (outranks the borderless rows of a setting group)
+.setting-group .setting-item.notional-settings-sub {
 	margin-inline-start: var(--size-4-6);
-	padding-inline-start: var(--size-4-4);
 	border-inline-start: var(--border-width) solid var(--background-modifier-border);
-
-	.setting-item:first-child {
-		border-top: none;
-	}
 }
