@@ -63,7 +63,7 @@ What the scoped plugin can't clean up, the feature does in `onunload`: DOM it ad
 ```json
 {
 	"version": 5,
-	"settings": { "convertImagesToWebp": true, "webpQuality": 80, "convertHeic": true, "googleFavicons": false, "features": { "prettier": true } },
+	"settings": { "convertImagesToWebp": true, "webpQuality": 80, "googleFavicons": false, "features": { "prettier": true } },
 	"icons": { "Projects/Projects.base": { "icon": "rocket", "color": "blue" } },
 	"recentIcons": ["rocket"],
 	"selectColors": { "in progress": "blue" }

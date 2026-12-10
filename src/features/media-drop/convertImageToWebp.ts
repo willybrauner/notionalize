@@ -1,6 +1,4 @@
 import { WEBP_MIME } from './constants';
-import { decodeHeicToPng } from './decodeHeicToPng';
-import { isHeic } from './isHeic';
 
 /**
  * Some WebViews ignore the requested MIME type and silently fall back to
@@ -9,9 +7,7 @@ import { isHeic } from './isHeic';
  * mislabeled as .webp.
  */
 export async function convertImageToWebp(file: File, quality: number): Promise<Blob> {
-	const source = isHeic(file.name) ? await decodeHeicToPng(file) : file;
-
-	const bitmap = await createImageBitmap(source);
+	const bitmap = await createImageBitmap(file);
 	const canvas = createEl('canvas');
 	canvas.width = bitmap.width;
 	canvas.height = bitmap.height;

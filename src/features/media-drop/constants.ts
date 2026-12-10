@@ -5,9 +5,7 @@ export const MEDIA_EXTENSIONS = new Set([
 	'pdf', 'doc', 'docx', 'xls', 'xlsx',
 ]);
 
-export const CONVERTIBLE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'heic', 'heif']);
-
-export const HEIC_EXTENSIONS = new Set(['heic', 'heif']);
+export const CONVERTIBLE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg']);
 
 export const WEBP_MIME = 'image/webp';
 

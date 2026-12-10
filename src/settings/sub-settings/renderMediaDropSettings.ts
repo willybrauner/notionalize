@@ -1,8 +1,8 @@
-import { Platform, Setting } from 'obsidian';
+import { Setting } from 'obsidian';
 import { DEFAULT_WEBP_QUALITY } from '../../features/media-drop/constants';
 import type { SettingsTabContext } from '../types';
 
-// WebP conversion, its quality and HEIC decoding (shown while the conversion is on)
+// WebP conversion and its quality (shown while the conversion is on)
 export function renderMediaDropSettings(containerEl: HTMLElement, ctx: SettingsTabContext): void {
 	const { settings } = ctx;
 
@@ -30,18 +30,6 @@ export function renderMediaDropSettings(containerEl: HTMLElement, ctx: SettingsT
 				settings.webpQuality = Number.isFinite(parsed) && parsed >= 1 && parsed <= 100
 					? Math.round(parsed)
 					: DEFAULT_WEBP_QUALITY;
-				await ctx.save();
-			}));
-
-	// Decoded by the system's sips command, only there
-	if (!Platform.isMacOS) return;
-	new Setting(containerEl)
-		.setName('Convert HEIC images')
-		.setDesc('Converts HEIC and HEIF photos to WebP too, decoded by macOS.')
-		.addToggle(toggle => toggle
-			.setValue(settings.convertHeic)
-			.onChange(async value => {
-				settings.convertHeic = value;
 				await ctx.save();
 			}));
 }

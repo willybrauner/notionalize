@@ -9,7 +9,6 @@ import { Feature } from '../../core/Feature';
 import { MEDIA_EXTENSIONS } from './constants';
 import { convertImageToWebp } from './convertImageToWebp';
 import { isConvertible } from './isConvertible';
-import { isHeic } from './isHeic';
 import { resolveAssetPath } from './resolveAssetPath';
 import { slugifyFilename } from './slugifyFilename';
 import { safeFilename } from './safeFilename';
@@ -132,9 +131,8 @@ export class MediaDropFeature extends Feature {
 		currentFile: TFile,
 		isDaily: boolean
 	): Promise<void> {
-		const { convertImagesToWebp, webpQuality, convertHeic } = this.ctx.settings.get();
-		const shouldConvert = convertImagesToWebp && isConvertible(droppedFile.name)
-			&& (convertHeic || !isHeic(droppedFile.name));
+		const { convertImagesToWebp, webpQuality } = this.ctx.settings.get();
+		const shouldConvert = convertImagesToWebp && isConvertible(droppedFile.name);
 
 		let bytes: ArrayBuffer;
 		let filename = safeFilename(droppedFile.name);

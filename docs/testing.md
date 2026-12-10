@@ -60,7 +60,7 @@ The test instance stays off your screen, so keep working: as soon as its window 
 | icons | Header picker saves an icon; off, no icon or wrapper left, native tab icon back | | Icons in explorer, tabs, links (reading and live preview), emoji tab, favicon from a `url` property, remove |
 | reskin-search | Quick switcher shows name + folder; off, native items | | Link suggestions (`[[`) |
 | prettier | Cmd+S formats the note; off, Cmd+S saves it as it is | | Cursor and scroll kept |
-| media-drop | Pasted GIF goes to `_assets/`; off, it is left alone | Filename slug | Drop and paste an image → `<note>/_assets/` + WebP; HEIC on macOS; daily note uses the attachment folder |
+| media-drop | Pasted GIF goes to `_assets/`; off, it is left alone | Filename slug | Drop and paste an image → `<note>/_assets/` + WebP; HEIC written as it is; daily note uses the attachment folder |
 | tag-colors | Off, a colored tag loses its color; on again, it gets it back; in a popout too, with the right-click palette | | Right-click a tag → color; command "Set tag color" |
 | table-clipboard | A copy at `<body>` reaches the focused table; off, it does not | | Cmd+C / Cmd+V on keyboard-selected table cells |
 | hide-base-extension | Off restores ".base" in the links, on hides it again | | Links to `.base` files show no extension inside a base |
