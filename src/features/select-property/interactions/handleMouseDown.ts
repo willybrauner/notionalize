@@ -2,6 +2,7 @@ import { ATTRS, CLASSES, SELECTORS, TIMINGS } from '../constants';
 import { isMobile } from '../../../utils/isMobile';
 import { isInColorPalette } from '../../../services/colors/palette/isInColorPalette';
 import { isValidSelectNoteProp } from '../render/isValidSelectNoteProp';
+import { getRowSourcePath } from '../render/getRowSourcePath';
 import { fmKey as toFmKey } from '../../../services/select-picker/seeds/fmKey';
 import type { InteractionDeps } from '../types';
 
@@ -35,8 +36,8 @@ export function handleMouseDown(e: MouseEvent, deps: InteractionDeps): void {
 
 		const rawProp = td.getAttribute(ATTRS.property) ?? '';
 		const fmKeyStr = toFmKey(rawProp);
-		const sourcePath = td.getAttribute(ATTRS.sourcePath) ??
-			td.closest(`[${ATTRS.sourcePath}]`)?.getAttribute(ATTRS.sourcePath) ?? '';
+		const sourcePath = getRowSourcePath(td) || td.getAttribute(ATTRS.sourcePath) ||
+			td.closest(`[${ATTRS.sourcePath}]`)?.getAttribute(ATTRS.sourcePath) || '';
 
 		const wasSameTd = td === ui.activeTd;
 		picker.dismiss();

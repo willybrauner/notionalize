@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ObsidianPage } from '../harness/ObsidianPage';
 import { useObsidian } from '../harness/useObsidian';
-import { createFile, frontmatter, openBase, readFile } from '../harness/workspace';
+import { createFile, frontmatter, openBase, readFile, renameFile } from '../harness/workspace';
 
 const BASE = 'Tasks/Tasks.base';
 
@@ -83,6 +83,22 @@ describe('bases', () => {
 			return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
 		}));
 		await page().waitFor(() => app.metadataCache.getCache('Tasks/Select me.md')?.frontmatter?.status === 'Done');
+	});
+
+	it('select-property: writes to a note renamed while the base is open', async () => {
+		await createFile(page(), 'Tasks/Untitled.md', '---\nstatus: Not started\n---\n');
+		await openBase(page(), BASE, 'Table');
+		await inRow(page(), 'Untitled', '.notional-select-cell');
+		await renameFile(page(), 'Tasks/Untitled.md', 'Tasks/Fresh.md');
+		await page().click(await inRow(page(), 'Fresh', '.notional-select-cell'));
+		await page().waitFor(() => !!document.querySelector('.notional-select-dropdown.is-visible'));
+		await page().click(await page().waitFor(() => {
+			const option = Array.from(document.querySelectorAll('.notional-select-dropdown .notional-select-option'))
+				.find(o => o.textContent?.includes('Done'));
+			const rect = option?.getBoundingClientRect();
+			return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+		}));
+		await page().waitFor(() => app.metadataCache.getCache('Tasks/Fresh.md')?.frontmatter?.status === 'Done');
 	});
 
 	it('inline-note-rename: double-click on a name cell renames the note', async () => {

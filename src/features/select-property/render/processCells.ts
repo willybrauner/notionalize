@@ -3,6 +3,7 @@ import { getColor } from '../../../services/colors/getColor';
 import { updateChip } from '../colors/updateChip';
 import { normalizeKey } from '../../../services/select-picker/seeds/normalizeKey';
 import { processRenderedValues } from './processRenderedValues';
+import { getRowSourcePath } from './getRowSourcePath';
 import type { App } from 'obsidian';
 
 /**
@@ -24,14 +25,9 @@ export function processCells(
 			td.querySelector(`.${CLASSES.chip}`)?.remove();
 			return;
 		}
-		// Resolve data-source-path from the file.name cell when not already set
-		// (Obsidian Bases doesn't add it natively)
-		if (!td.hasAttribute(ATTRS.sourcePath)) {
-			const row = td.closest<HTMLElement>(`.${CLASSES.basesTr}`);
-			const link = row?.querySelector<HTMLElement>(`[${ATTRS.property}^="file."] ${SELECTORS.internalLinkWithHref}`);
-			const sourcePath = link?.getAttribute(ATTRS.href) ?? '';
-			if (sourcePath) td.setAttribute(ATTRS.sourcePath, sourcePath);
-		}
+		// Refreshed on each scan: a renamed note or a redrawn row changes the path of the cell
+		const sourcePath = getRowSourcePath(td);
+		if (sourcePath) td.setAttribute(ATTRS.sourcePath, sourcePath);
 		// The type is set on the inner value element, not on the td
 		const type = td.querySelector(`.${CLASSES.metadataPropertyValue}`)?.getAttribute(ATTRS.propertyType) ?? '';
 		const isSelect = !EXCLUDED_PROPERTY_TYPES.has(type) && !!td.querySelector(SELECTORS.contentEditable);

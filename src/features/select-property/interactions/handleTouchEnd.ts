@@ -4,6 +4,7 @@ import { isInColorPalette } from '../../../services/colors/palette/isInColorPale
 import { isValidSelectNoteProp } from '../render/isValidSelectNoteProp';
 import { fmKey as toFmKey } from '../../../services/select-picker/seeds/fmKey';
 import type { InteractionDeps } from '../types';
+import { getRowSourcePath } from '../render/getRowSourcePath';
 
 /**
  * Mobile: a tap on a select cell or note property opens the bottom sheet, a
@@ -41,7 +42,7 @@ export function handleTouchEnd(e: TouchEvent, deps: InteractionDeps): void {
 	if (isSelectCell) {
 		const rawProp = td.getAttribute(ATTRS.property) ?? '';
 		const fmKeyStr = toFmKey(rawProp);
-		const sourcePath = td.getAttribute(ATTRS.sourcePath) ?? '';
+		const sourcePath = getRowSourcePath(td) || (td.getAttribute(ATTRS.sourcePath) ?? '');
 
 		const wasSameTd = td === ui.activeTd;
 		picker.dismiss();
