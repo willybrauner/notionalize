@@ -1,3 +1,4 @@
+import type { TFile } from 'obsidian';
 import { Feature } from '../../core/Feature';
 import { findFolderNote } from '../../utils/findFolderNote';
 import { CLASSES } from './constants';
@@ -28,8 +29,23 @@ export class FolderViewFeature extends Feature {
 		const fileToOpen = findFolderNote(this.app, folderPath);
 
 		if (fileToOpen) {
+			if (this.isCollapsed(folderEl)) this.keepCollapsedOnOpen(folderEl, fileToOpen);
 			void this.app.workspace.getLeaf(false).openFile(fileToOpen);
 		}
+	}
+
+	private isCollapsed(folderEl: HTMLElement): boolean {
+		return !!folderEl.querySelector(`.${CLASSES.collapseIcon}.${CLASSES.isCollapsed}`);
+	}
+
+	// The explorer's auto-reveal expands the folder on file-open: fold it back right after
+	private keepCollapsedOnOpen(folderEl: HTMLElement, file: TFile) {
+		const ref = this.app.workspace.on('file-open', opened => {
+			this.app.workspace.offref(ref);
+			if (opened !== file || this.isCollapsed(folderEl)) return;
+			folderEl.querySelector<HTMLElement>(`.${CLASSES.collapseIcon}`)?.click();
+		});
+		this.registerEvent(ref);
 	}
 
 }

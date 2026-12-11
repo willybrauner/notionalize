@@ -2,4 +2,5 @@
 export const CLASSES = {
 	collapseIcon: 'collapse-icon',
 	navFolderTitle: 'nav-folder-title',
+	isCollapsed: 'is-collapsed',
 } as const;
