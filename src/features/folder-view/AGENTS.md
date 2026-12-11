@@ -15,4 +15,4 @@ When clicking on a folder name in the sidebar, opens the index file of that fold
 
 `evt.stopPropagation()` prevents Obsidian from also toggling the folder. Chevron clicks (`.collapse-icon`) pass through.
 
-The explorer's auto-reveal expands the folder on `file-open`: when the folder was collapsed, a one-shot `file-open` listener folds it back by clicking its chevron, so the folder never expands.
+The explorer's auto-reveal (undocumented `autoRevealFile`) would expand the folder on `file-open`: it is turned off on click and restored on the `file-open` of the last folder note asked for, which can come after `openFile` resolves (fallback: `AUTO_REVEAL_FALLBACK_MS` after it resolves). Restoring earlier lets the reveal expand the folder and leaves the explorer's "Collapse all" button wrong.

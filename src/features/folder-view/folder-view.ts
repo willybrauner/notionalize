@@ -1,14 +1,23 @@
 import type { TFile } from 'obsidian';
 import { Feature } from '../../core/Feature';
 import { findFolderNote } from '../../utils/findFolderNote';
-import { CLASSES } from './constants';
+import { AUTO_REVEAL_FALLBACK_MS, CLASSES, EXPLORER_VIEW_TYPE } from './constants';
 
 // Clicking a folder in the file explorer opens its folder note
 export class FolderViewFeature extends Feature {
+	// Last folder note asked for, while the explorer's auto-reveal is off
+	private revealTarget: TFile | null = null;
+	private restoreAutoReveal: (() => void) | null = null;
+
 	onload() {
 		this.registerDomEvent(activeDocument, 'click', (evt: MouseEvent) => {
 			this.handleFolderClick(evt);
 		}, true);
+		// Registered after the explorer's own listener, so it runs once the explorer is done
+		this.registerEvent(this.app.workspace.on('file-open', file => {
+			if (file && file === this.revealTarget) this.resumeAutoReveal();
+		}));
+		this.register(() => this.resumeAutoReveal());
 	}
 
 	private handleFolderClick(evt: MouseEvent) {
@@ -29,23 +38,31 @@ export class FolderViewFeature extends Feature {
 		const fileToOpen = findFolderNote(this.app, folderPath);
 
 		if (fileToOpen) {
-			if (this.isCollapsed(folderEl)) this.keepCollapsedOnOpen(folderEl, fileToOpen);
-			void this.app.workspace.getLeaf(false).openFile(fileToOpen);
+			if (fileToOpen !== this.app.workspace.getActiveFile()) this.suspendAutoReveal(fileToOpen);
+			void this.app.workspace.getLeaf(false).openFile(fileToOpen).finally(() => {
+				window.setTimeout(() => {
+					if (this.revealTarget === fileToOpen) this.resumeAutoReveal();
+				}, AUTO_REVEAL_FALLBACK_MS);
+			});
 		}
 	}
 
-	private isCollapsed(folderEl: HTMLElement): boolean {
-		return !!folderEl.querySelector(`.${CLASSES.collapseIcon}.${CLASSES.isCollapsed}`);
+	// The explorer's auto-reveal (undocumented `autoRevealFile`) expands the folder of the
+	// opened file, on a file-open that can come after openFile resolves
+	private suspendAutoReveal(file: TFile) {
+		this.revealTarget = file;
+		if (this.restoreAutoReveal) return;
+		const view = this.app.workspace.getLeavesOfType(EXPLORER_VIEW_TYPE)[0]?.view;
+		if (!view || !('autoRevealFile' in view) || view.autoRevealFile !== true) return;
+		view.autoRevealFile = false;
+		this.restoreAutoReveal = () => {
+			view.autoRevealFile = true;
+		};
 	}
 
-	// The explorer's auto-reveal expands the folder on file-open: fold it back right after
-	private keepCollapsedOnOpen(folderEl: HTMLElement, file: TFile) {
-		const ref = this.app.workspace.on('file-open', opened => {
-			this.app.workspace.offref(ref);
-			if (opened !== file || this.isCollapsed(folderEl)) return;
-			folderEl.querySelector<HTMLElement>(`.${CLASSES.collapseIcon}`)?.click();
-		});
-		this.registerEvent(ref);
+	private resumeAutoReveal() {
+		this.revealTarget = null;
+		this.restoreAutoReveal?.();
+		this.restoreAutoReveal = null;
 	}
-
 }
