@@ -15,7 +15,7 @@ The quick switcher and the link suggestions show the file name, its icon and its
 
 ## Limits
 
-- On an iPhone with Obsidian's native interface, the quick switcher shows its results in the page instead of the native list, so they can be restyled. The `[[` suggestions keep the native list, without note icons.
+- On an iPhone with Obsidian's native interface, iOS draws the quick switcher: the icons have no color there, and a note with an emoji or a website icon shows the default file icon. The `[[` suggestions have no note icon there.
 - Restyles Obsidian's own suggestion lists (`.suggestion-item`), which can change with an Obsidian release.
 
 ## What it writes

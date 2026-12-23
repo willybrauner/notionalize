@@ -24,9 +24,39 @@ describe('editor and navigation', () => {
 		const item = await page().waitFor(() => {
 			const el = document.querySelector('.prompt .notional-suggestion-item');
 			const folder = el?.querySelector('.notional-suggestion-path')?.textContent?.trim();
-			return el && folder ? { folder } : null;
+			if (!el || !folder) return null;
+			return {
+				folder,
+				title: el.querySelector('.suggestion-title')?.textContent,
+				icons: el.querySelectorAll('.suggestion-title .notional-icon-suggestion svg, .suggestion-flair svg').length,
+				iosList: app.internalPlugins.plugins.switcher.instance.activeModal.nativeResults.isShown as boolean,
+			};
 		});
-		expect(item.folder).toContain('Projects/Alpha');
+		// Without the native interface: rows in the page, one icon each
+		expect(item).toEqual({ folder: 'Projects/Alpha', title: 'Alpha', icons: 1, iosList: false });
+		await page().press('Escape');
+	});
+
+	// iPhone with the native interface: iOS draws the rows from this data (Obsidian 1.16)
+	it('reskin-search: gives the iOS list the name, the folder and the icon, and keeps its gestures', async () => {
+		await page().evaluate(() => app.commands.executeCommandById('switcher:open'));
+		await page().waitFor(() => document.activeElement?.classList.contains('prompt-input'));
+		await page().evaluate(() => {
+			const modal = app.internalPlugins.plugins.switcher.instance.activeModal;
+			modal.nativeResults.open({ onChange: () => {}, onChoose: () => {}, getPageSize: () => null });
+			modal.inputEl.value = 'Alpha';
+			modal.onInput();
+		});
+		// The icon is drawn to an image the first time
+		const row = await page().waitFor(() => {
+			const modal = app.internalPlugins.plugins.switcher.instance.activeModal;
+			const first = modal.nativeResults.read().rows[0];
+			return first?.image ? { ...first, keepsList: modal.drawsSharedRows() } : null;
+		});
+		expect(row).toMatchObject({
+			title: 'Alpha', matches: [[0, 5]], note: 'Projects/Alpha', menuKey: 'file:Projects/Alpha/Alpha.md', keepsList: true,
+		});
+		expect(row.leftSwipe).toHaveLength(1);
 		await page().press('Escape');
 	});
 

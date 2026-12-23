@@ -130,7 +130,7 @@ describe('popout windows', () => {
 	});
 
 	// A phone's sidebar has its own document: the quick switcher opened over it lives there
-	it('reskin-search: reskins the quick switcher opened in another window, with its rows in the page', async () => {
+	it('reskin-search: reskins the quick switcher opened in another window', async () => {
 		const restoreFocus = rememberFrontmostApp();
 		await page().evaluate(() => { app.workspace.openPopoutLeaf(); });
 		restoreFocus();
@@ -143,13 +143,9 @@ describe('popout windows', () => {
 				const modal = app.internalPlugins.plugins.switcher.instance.activeModal;
 				modal.inputEl.value = 'Alpha';
 				modal.onInput();
-				return {
-					inPopout: modal.modalEl.ownerDocument === popout.document,
-					// False: iOS doesn't draw the rows (Obsidian 1.16, private)
-					nativeRows: modal.drawsSharedRows?.() ?? false,
-				};
+				return modal.modalEl.ownerDocument === popout.document;
 			});
-			expect(opened).toEqual({ inPopout: true, nativeRows: false });
+			expect(opened).toBe(true);
 			const folder = await page().waitFor(() =>
 				app.internalPlugins.plugins.switcher.instance.activeModal?.modalEl
 					.querySelector('.notional-suggestion-item:has(.notional-icon-suggestion) .notional-suggestion-path')?.textContent as string);
