@@ -15,9 +15,19 @@ import { clearIcons } from './clearIcons';
 import { createInlineIconExtension, refreshIconsEffect } from './codemirror-decoration';
 import { ResolvedIconConfig } from './types';
 import { CLASSES, OWN_CLASSES, SELECTORS } from './constants';
+import { getExplorers } from '../../shared/explorer/getExplorers';
+import { watchExplorers } from '../../shared/explorer/watchExplorers';
 import { cls, isTouchDevice } from '@wbe/utils';
 
 const IS_TOUCH_DEVICE = isTouchDevice();
+
+// Items inserted, and data-path set on a nav item after insertion
+const ITEMS_OBSERVED: MutationObserverInit = {
+	childList: true,
+	subtree: true,
+	attributes: true,
+	attributeFilter: ['data-path'],
+};
 
 const NO_ICON: ResolvedIconConfig = { icon: '', color: 'default', source: 'default' };
 
@@ -66,18 +76,13 @@ export class IconsFeature extends Feature {
 				}
 			}
 		});
-		this.observer.observe(activeDocument.body, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: ['data-path'],
-		});
+		this.observer.observe(activeDocument.body, ITEMS_OBSERVED);
 
 		this.plugin.registerEditorExtension(createInlineIconExtension(this.store, this.app));
-		this.registerDomEvent(activeDocument, 'click', (e: MouseEvent) => this.onClickNav(e), true);
 		this.registerDomEvent(activeDocument, 'click', (e: MouseEvent) => this.onClick(e), true);
 		this.onLayoutReady(() => {
-			this.observeNavToggles();
+			this.createNavObserver();
+			watchExplorers(this.app, this, explorer => this.attachExplorer(explorer));
 			// Initial invalidate + full render pass
 			this.invalidateAllNavIcons();
 			this.renderAll();
@@ -94,14 +99,13 @@ export class IconsFeature extends Feature {
 		this.activePicker?.close();
 		this.activePicker = null;
 		clearIcons(activeDocument);
+		getExplorers(this.app).forEach(clearIcons);
 		restoreTabIcons(this.app);
 		this.store.setShown(false);
 	}
 
 	// Folder expand/collapse (is-collapsed class changes) re-renders the nav icons
-	private observeNavToggles(): void {
-		const navContainer = activeDocument.querySelector(`.${CLASSES.navFilesContainer}`);
-		if (!navContainer) return;
+	private createNavObserver(): void {
 		this.navObserver = new MutationObserver((mutations) => {
 			const toggled = mutations.some((mut) => {
 				if (mut.type !== 'attributes' || mut.attributeName !== 'class') return false;
@@ -112,11 +116,19 @@ export class IconsFeature extends Feature {
 			this.invalidateAllNavIcons();
 			this.scheduleRender();
 		});
-		this.navObserver.observe(navContainer, {
-			attributes: true,
-			attributeFilter: ['class'],
-			subtree: true,
-		});
+	}
+
+	// Keeps the icons of a file explorer up to date, in whatever window it is moved to
+	private attachExplorer(explorer: HTMLElement): void {
+		this.observer?.observe(explorer, ITEMS_OBSERVED);
+		this.navObserver?.observe(explorer, { attributes: true, attributeFilter: ['class'], subtree: true });
+		this.registerDomEvent(explorer, 'click', e => this.onClickNav(e), true);
+		this.scheduleRender();
+	}
+
+	// Elements matching `selector` in the file explorers
+	private findInExplorers(selector: string): HTMLElement[] {
+		return getExplorers(this.app).flatMap(explorer => Array.from(explorer.querySelectorAll<HTMLElement>(selector)));
 	}
 
 	private scheduleRender(): void {
@@ -248,7 +260,7 @@ export class IconsFeature extends Feature {
 	// ─── Nav ──────────────────────────────────────────────────────────────────
 
 	private renderNavFolders(): void {
-		activeDocument.querySelectorAll<HTMLElement>(`.${CLASSES.navFolderTitle}`).forEach((folderEl) => {
+		this.findInExplorers(`.${CLASSES.navFolderTitle}`).forEach((folderEl) => {
 			const folderPath = folderEl.getAttribute('data-path');
 			if (!folderPath) return;
 			const name = folderPath.split('/').pop();
@@ -278,7 +290,7 @@ export class IconsFeature extends Feature {
 	// ─── Nav files ────────────────────────────────────────────────────────────
 
 	private renderNavFiles(): void {
-		activeDocument.querySelectorAll<HTMLElement>(`.${CLASSES.navFileTitle}`).forEach((fileEl) => {
+		this.findInExplorers(`.${CLASSES.navFileTitle}`).forEach((fileEl) => {
 			const filePath = fileEl.getAttribute('data-path');
 			if (!filePath) return;
 
@@ -444,24 +456,21 @@ export class IconsFeature extends Feature {
 			.forEach((el) => { el.dataset.notionalConfigKey = ''; });
 
 		// Invalidate nav file icon
-		activeDocument
-			.querySelectorAll<HTMLElement>(`.${CLASSES.navFileTitle}[data-path="${path}"] > .${CLASSES.iconNav}`)
+		this.findInExplorers(`.${CLASSES.navFileTitle}[data-path="${path}"] > .${CLASSES.iconNav}`)
 			.forEach((el) => el.remove());
 
 		// Invalidate nav folder icon (parent folder)
 		const lastSlash = path.lastIndexOf('/');
 		if (lastSlash >= 0) {
 			const folderPath = path.substring(0, lastSlash);
-			activeDocument
-				.querySelectorAll<HTMLElement>(`.${CLASSES.navFolderTitle}[data-path="${folderPath}"] > .${CLASSES.iconNav}`)
+			this.findInExplorers(`.${CLASSES.navFolderTitle}[data-path="${folderPath}"] > .${CLASSES.iconNav}`)
 				.forEach((el) => el.remove());
 		}
 	}
 
 	private invalidateAllNavIcons(): void {
 		// Force complete re-render of nav icons by removing them all
-		activeDocument
-			.querySelectorAll<HTMLElement>(`.${CLASSES.iconNav}`)
+		this.findInExplorers(`.${CLASSES.iconNav}`)
 			.forEach((el) => el.remove());
 	}
 

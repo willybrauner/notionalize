@@ -67,4 +67,65 @@ describe('popout windows', () => {
 			await page().evaluate(() => app.vault.delete(app.vault.getAbstractFileByPath('Popout tag.md')));
 		}
 	});
+
+	// On a phone, Obsidian 1.16 moves each sidebar to a window of its own, without a
+	// window-open event. Same move here, to a popout, while the main window stays active.
+	it('icons, folder-view: keep working in a file explorer moved to another window', async () => {
+		await page().evaluate(() => app.commands.executeCommandById('file-explorer:open'));
+		await page().waitFor(() => !!document.querySelector('.nav-folder-title[data-path="Projects"]'));
+		const restoreFocus = rememberFrontmostApp();
+		await page().evaluate(() => { app.workspace.openPopoutLeaf(); });
+		restoreFocus();
+		const explorerHas = (selector: string) =>
+			!!app.workspace.getLeavesOfType('file-explorer')[0].view.containerEl.querySelector(selector);
+
+		try {
+			await page().waitFor(() => (app.workspace.floatingSplit.children as unknown[]).length === 1);
+			await page().evaluate(() => {
+				const popout = app.workspace.floatingSplit.children[0].win as Window;
+				popout.document.body.appendChild(app.workspace.leftSplit.containerEl);
+				Object.assign(window, { activeWindow: window, activeDocument: document });
+			});
+
+			// Off then on in the other window, like a plugin loading after the move
+			await setFeature(page(), 'icons', false);
+			expect(await page().evaluate(explorerHas, '.notional-icon-nav')).toBe(false);
+			await setFeature(page(), 'icons', true);
+			await page().waitFor(explorerHas, '.nav-folder-title[data-path="Projects"] > .notional-icon-nav');
+			// A row added after the move
+			await createFile(page(), 'Moved explorer.md');
+			await page().waitFor(explorerHas, '.nav-file-title[data-path="Moved explorer.md"] > .notional-icon-nav');
+			// An icon pack replacing the glyph of an empty note
+			await page().evaluate(() => {
+				const remove = app.plugins.plugins.notionalize.registerIconPack({ svgs: { 'file-empty': '<svg xmlns="http://www.w3.org/2000/svg" class="e2e-pack"/>' } });
+				Object.assign(window, { removeE2ePack: remove });
+			});
+			await page().waitFor(explorerHas, '.nav-file-title[data-path="Moved explorer.md"] .e2e-pack');
+			await page().evaluate(() => (window as unknown as { removeE2ePack(): void }).removeE2ePack());
+			await page().waitFor((selector: string) =>
+				!app.workspace.getLeavesOfType('file-explorer')[0].view.containerEl.querySelector(selector), '.e2e-pack');
+
+			await setFeature(page(), 'folder-view', false);
+			await setFeature(page(), 'folder-view', true);
+			await page().evaluate(() => {
+				const { view } = app.workspace.getLeavesOfType('file-explorer')[0];
+				view.fileItems.Projects.setCollapsed(true);
+				view.containerEl.querySelector('.nav-folder-title[data-path="Projects"]').click();
+			});
+			await page().waitFor(() => app.workspace.getActiveFile()?.path === 'Projects/Projects.md');
+			expect(await page().evaluate(() =>
+				app.workspace.getLeavesOfType('file-explorer')[0].view.fileItems.Projects.collapsed as boolean)).toBe(true);
+		} finally {
+			await page().evaluate(async () => {
+				app.workspace.leftRibbon.containerEl.after(app.workspace.leftSplit.containerEl);
+				app.workspace.iterateAllLeaves((leaf: { view: { containerEl: HTMLElement }; detach(): void }) => {
+					if (leaf.view.containerEl.ownerDocument !== document) leaf.detach();
+				});
+				const file = app.vault.getAbstractFileByPath('Moved explorer.md');
+				if (file) await app.vault.delete(file);
+			});
+			await page().waitFor(() => (app.workspace.floatingSplit.children as unknown[]).length === 0);
+			restoreFocus();
+		}
+	});
 });

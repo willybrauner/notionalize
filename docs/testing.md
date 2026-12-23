@@ -44,7 +44,7 @@ The test instance stays off your screen, so keep working: as soon as its window 
 |---|---|---|---|
 | Plugin lifecycle | Load, disable leaves no `notional-*` element, re-enable | `data.json` write queue, `DataStore` (fresh install, current shape) | Changing a setting keeps icons and colors |
 | Feature toggles | Every feature runs; one off/on case per migrated feature (`breadcrumb-nav` also checks the saved state, `setFeature` helper); every feature off leaves no `notional-*` element | `FeatureManager`: order, defaults, `requires` cascade, `desktopOnly`, a throwing feature | |
-| folder-view | Folder click opens its folder note; off, the click only folds the folder | | Chevron still folds the folder |
+| folder-view | Folder click opens its folder note, in an explorer moved to another window too; off, the click only folds the folder | | Chevron still folds the folder; on a phone with the native interface on, a tap on a folder opens its note |
 | breadcrumb-nav | Duplicate segment hidden, click opens folder note | | `.base` folder note opens from the breadcrumb |
 | auto-rename-parent-folder | Renaming `X/X.md` renames `X`; off, the folder stays | | |
 | note-template | Template applied to a new empty note; off, the note stays empty | Token replacement | `_template {{YYYY-MM-DD}}.md` names the note |
@@ -57,7 +57,7 @@ The test instance stays off your screen, so keep working: as soon as its window 
 | board | Columns per status, card drag changes the status; off, an open board shows the unknown view message, on again it comes back | Columns, order, card order | Column drag, hidden columns, card menu, multi-value (tags) copy |
 | timeline | Bar drag moves start and end; hour zoom: end handle writes times and converts the types, timed bar moves by 15 min, click creates a one-hour slot; off, an open timeline shows the unknown view message, on again it comes back | Dates, range, manual order | Resize a bar end, zoom levels, sidebar resize, row reorder, undated notes |
 | title-mention | `@` in the title links a note; off, titles and base links show the plain name | Title split | Chip opens the target, target rename follows, mention from a base rename input |
-| icons | Header picker saves an icon; off, no icon or wrapper left, native tab icon back | | Icons in explorer, tabs, links (reading and live preview), emoji tab, favicon from a `url` property, remove |
+| icons | Header picker saves an icon; explorer icons in an explorer moved to another window; off, no icon or wrapper left, native tab icon back | | Icons in explorer (on a phone too, with the native interface on), tabs, links (reading and live preview), emoji tab, favicon from a `url` property, remove |
 | reskin-search | Quick switcher shows name + folder; off, native items | | Link suggestions (`[[`) |
 | prettier | Cmd+S formats the note; off, Cmd+S saves it as it is | | Cursor and scroll kept |
 | media-drop | Pasted GIF goes to `_assets/`; off, it is left alone | Filename slug | Drop and paste an image → `<note>/_assets/` + WebP; HEIC written as it is; daily note uses the attachment folder |

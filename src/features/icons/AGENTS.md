@@ -32,12 +32,14 @@ Every rendered icon element gets a `data-notional-config-key` attribute (`"icon:
 
 ## Observers
 
-- **`observer`** (body, childList + attributes `data-path`): triggers `scheduleRender()` when nav items are inserted or `data-path` is set.
-- **`navObserver`** (`.nav-files-container`, attributes `class`, set up on layout ready): detects folder expand/collapse (`is-collapsed` changes) → `invalidateAllNavIcons()` + `scheduleRender()`.
+- **`observer`** (body and each file explorer, childList + attributes `data-path`): triggers `scheduleRender()` when nav items are inserted or `data-path` is set.
+- **`navObserver`** (each file explorer, attributes `class`, set up on layout ready): detects folder expand/collapse (`is-collapsed` changes) → `invalidateAllNavIcons()` + `scheduleRender()`.
+
+The file explorers are reached through `src/shared/explorer/` (`watchExplorers`, `getExplorers`), never through `activeDocument`: with the native interface of Obsidian mobile 1.16, a phone's sidebars live in a window of their own (no `window-open` event). Observers and listeners set on the view's element follow it there.
 
 ## Click handling
 
-Two capture-phase listeners on `document`:
+Two capture-phase listeners, `onClickNav` on each file explorer and `onClick` on `document`:
 
 - **`onClickNav`**: any click in `.nav-files-container` (excluding own icons) → 50 ms delay → `invalidateAllNavIcons()` + `scheduleRender()` (handles folder toggles).
 - **`onClick`**: click on `.notional-icon-header`, `.notional-icon-inline`, or `.notional-add-icon-btn` → opens `IconPicker`. On confirm/remove: updates store, invalidates the element, re-renders, dispatches `refreshIconsEffect` to all open CM editors.

@@ -8,6 +8,7 @@ import { FEATURES } from './core/featureRegistry';
 import { FeatureManager } from './core/FeatureManager';
 import { registerIconPack } from './features/icons/packs/registerIconPack';
 import { invalidateRenderedIcons } from './features/icons/packs/invalidateRenderedIcons';
+import { getExplorers } from './shared/explorer/getExplorers';
 import type { IconPack } from './features/icons/packs/iconPacks';
 
 export default class NotionalPlugin extends Plugin {
@@ -51,7 +52,7 @@ export default class NotionalPlugin extends Plugin {
 	 */
 	registerIconPack(pack: IconPack): () => void {
 		const refresh = () => {
-			invalidateRenderedIcons(activeDocument);
+			for (const root of [activeDocument, ...getExplorers(this.app)]) invalidateRenderedIcons(root);
 			this.icons.notify();
 		};
 		const unregister = registerIconPack(pack);

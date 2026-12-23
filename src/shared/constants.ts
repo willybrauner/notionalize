@@ -1,6 +1,9 @@
 // Pointer move (px) before a press becomes a drag or a rectangle selection
 export const DRAG_THRESHOLD = 4;
 
+// View type of Obsidian's file explorer
+export const EXPLORER_VIEW_TYPE = 'file-explorer';
+
 // Class names one feature sets and another one reads
 export const SHARED_CLASSES = {
 	// title-mention's "Open" button in a base cell, not a rename target for inline-note-rename

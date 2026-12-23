@@ -1,7 +1,9 @@
 import type { TFile } from 'obsidian';
 import { Feature } from '../../core/Feature';
 import { findFolderNote } from '../../utils/findFolderNote';
-import { AUTO_REVEAL_FALLBACK_MS, CLASSES, EXPLORER_VIEW_TYPE } from './constants';
+import { EXPLORER_VIEW_TYPE } from '../../shared/constants';
+import { watchExplorers } from '../../shared/explorer/watchExplorers';
+import { AUTO_REVEAL_FALLBACK_MS, CLASSES } from './constants';
 
 // Clicking a folder in the file explorer opens its folder note
 export class FolderViewFeature extends Feature {
@@ -10,9 +12,9 @@ export class FolderViewFeature extends Feature {
 	private restoreAutoReveal: (() => void) | null = null;
 
 	onload() {
-		this.registerDomEvent(activeDocument, 'click', (evt: MouseEvent) => {
-			this.handleFolderClick(evt);
-		}, true);
+		this.onLayoutReady(() => watchExplorers(this.app, this, explorer => {
+			this.registerDomEvent(explorer, 'click', evt => this.handleFolderClick(evt), true);
+		}));
 		// Registered after the explorer's own listener, so it runs once the explorer is done
 		this.registerEvent(this.app.workspace.on('file-open', file => {
 			if (file && file === this.revealTarget) this.resumeAutoReveal();
