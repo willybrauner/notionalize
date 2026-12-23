@@ -33,7 +33,8 @@ Icons are rendered before `.suggestion-title` (flex row with 6px margin-right), 
 1. `MutationObserver` watches `document.body` for added nodes
 2. When a `.suggestion-item` is added (or a container with `.suggestion-item` children), `processSuggestionItem` is called
 3. Items outside a `.prompt` ancestor are not reskinned. Only the inline `[[` link completions (their container has the `.prompt-instructions` footer, "Type # to link heading") get the note icon before the title + folder lines (`addLinkIcon`): the file is `<folder><title>.md` (or `<folder><title>` for other files); headings, blocks, new or unresolved names get an empty slot so titles stay aligned. Same helper and look as the title mention "@" popover: `icons/prependSuggestionIcon.ts`, `.notional-suggestion-with-icon`
-4. Extends `Feature`: the observer is disconnected in `onunload`. Items already reskinned are left as they are (lists are rebuilt on every keystroke, none is open while the settings tab turns the feature off)
+4. The quick switcher's rows go through `patchQuickSwitcher.ts` instead: it wraps `renderSuggestion` on each quick switcher modal as it opens. With the native interface of Obsidian 1.16 on an iPhone, the rows are otherwise drawn by iOS (`mod-native-results` hides the page's), and a modal opened over a sidebar lives in the sidebar's document, out of the observer's reach. Obsidian falls back to rows in the page when `renderSuggestion` is not its own (`drawsSharedRows()`)
+5. Extends `Feature`: the observer is disconnected in `onunload`. Items already reskinned are left as they are (lists are rebuilt on every keystroke, none is open while the settings tab turns the feature off)
 
 ### CSS hooks
 - `.suggestion-item + .suggestion-item` — 8px top margin between consecutive items

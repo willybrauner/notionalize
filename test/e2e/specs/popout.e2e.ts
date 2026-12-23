@@ -128,4 +128,42 @@ describe('popout windows', () => {
 			restoreFocus();
 		}
 	});
+
+	// A phone's sidebar has its own document: the quick switcher opened over it lives there
+	it('reskin-search: reskins the quick switcher opened in another window, with its rows in the page', async () => {
+		const restoreFocus = rememberFrontmostApp();
+		await page().evaluate(() => { app.workspace.openPopoutLeaf(); });
+		restoreFocus();
+		try {
+			await page().waitFor(() => (app.workspace.floatingSplit.children as unknown[]).length === 1);
+			const opened = await page().evaluate(() => {
+				const popout = app.workspace.floatingSplit.children[0].win as Window;
+				Object.assign(window, { activeWindow: popout, activeDocument: popout.document });
+				app.commands.executeCommandById('switcher:open');
+				const modal = app.internalPlugins.plugins.switcher.instance.activeModal;
+				modal.inputEl.value = 'Alpha';
+				modal.onInput();
+				return {
+					inPopout: modal.modalEl.ownerDocument === popout.document,
+					// False: iOS doesn't draw the rows (Obsidian 1.16, private)
+					nativeRows: modal.drawsSharedRows?.() ?? false,
+				};
+			});
+			expect(opened).toEqual({ inPopout: true, nativeRows: false });
+			const folder = await page().waitFor(() =>
+				app.internalPlugins.plugins.switcher.instance.activeModal?.modalEl
+					.querySelector('.notional-suggestion-item:has(.notional-icon-suggestion) .notional-suggestion-path')?.textContent as string);
+			expect(folder).toContain('Projects/Alpha');
+		} finally {
+			await page().evaluate(() => {
+				app.internalPlugins.plugins.switcher.instance.activeModal?.close();
+				Object.assign(window, { activeWindow: window, activeDocument: document });
+				app.workspace.iterateAllLeaves((leaf: { view: { containerEl: HTMLElement }; detach(): void }) => {
+					if (leaf.view.containerEl.ownerDocument !== document) leaf.detach();
+				});
+			});
+			await page().waitFor(() => (app.workspace.floatingSplit.children as unknown[]).length === 0);
+			restoreFocus();
+		}
+	});
 });

@@ -2,6 +2,7 @@ import { Feature } from '../../core/Feature';
 import { CLASSES } from './constants';
 import { createIconEl } from '../icons/render';
 import { prependSuggestionIcon } from '../icons/prependSuggestionIcon';
+import { patchQuickSwitcher } from './patchQuickSwitcher';
 
 export class ReskinSearchFeature extends Feature {
 	private readonly store = this.ctx.services.icons;
@@ -24,6 +25,7 @@ export class ReskinSearchFeature extends Feature {
 		});
 
 		this.observer.observe(activeDocument.body, { childList: true, subtree: true });
+		this.register(patchQuickSwitcher(this.app, item => this.processSuggestionItem(item)));
 	}
 
 	// Reskinned items are not restored: suggestion lists are rebuilt on every
