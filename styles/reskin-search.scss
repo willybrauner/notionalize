@@ -33,6 +33,41 @@
 	}
 }
 
+// ─────────────────────────────────────────────────────────── SWIPE (quick switcher, touch)
+.notional-suggestion-swipeable {
+	position: relative;
+	// Vertical moves scroll the list, horizontal ones swipe the row
+	touch-action: pan-y;
+	transform: translateX(var(--notional-swipe-offset, 0));
+	transition: transform 150ms ease-out;
+
+	&.notional-suggestion-swiping {
+		transition: none;
+	}
+}
+
+// Behind the right edge of the row, revealed as it moves
+.notional-suggestion-swipe-hint {
+	position: absolute;
+	inset-block: 0;
+	left: 100%;
+	width: 104px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+
+	.notional-suggestion-swipe-ready > & {
+		color: var(--text-accent);
+	}
+}
+
+.prompt-results:has(.notional-suggestion-swipe-hint) {
+	overflow-x: hidden;
+}
+
 // ─────────────────────────────────────────────────────────── ICON BEFORE TITLE + FOLDER
 // Suggestion lists of notes on two lines ("[[" links, "@" title mentions):
 // the icon sits before both lines, centered

@@ -2,10 +2,7 @@ import { Feature } from '../../core/Feature';
 import { CLASSES } from './constants';
 import { createIconEl } from '../icons/render';
 import { prependSuggestionIcon } from '../icons/prependSuggestionIcon';
-import { getNativeIconId } from './getNativeIconId';
 import { patchQuickSwitcher } from './patchQuickSwitcher';
-import { splitRowPath } from './splitRowPath';
-import type { PromptRow, SwitcherSuggestion } from './types';
 
 export class ReskinSearchFeature extends Feature {
 	private readonly store = this.ctx.services.icons;
@@ -28,10 +25,7 @@ export class ReskinSearchFeature extends Feature {
 		});
 
 		this.observer.observe(activeDocument.body, { childList: true, subtree: true });
-		this.register(patchQuickSwitcher(this.app, {
-			onItem: item => this.processSuggestionItem(item),
-			describeNativeRow: (suggestion, row) => this.describeNativeRow(suggestion, row),
-		}));
+		this.register(patchQuickSwitcher(this.app, item => this.processSuggestionItem(item)));
 	}
 
 	// Reskinned items are not restored: suggestion lists are rebuilt on every
@@ -39,17 +33,6 @@ export class ReskinSearchFeature extends Feature {
 	onunload() {
 		this.observer?.disconnect();
 		this.observer = null;
-	}
-
-	// iOS list: name, folder and icon of the note. Its gestures and menu stay Obsidian's
-	private describeNativeRow(suggestion: SwitcherSuggestion | null, row: PromptRow): PromptRow {
-		const isFile = suggestion?.type === 'file';
-		const path = isFile || suggestion?.type === 'alias' ? suggestion.file?.path : undefined;
-		if (!path) return row;
-		// The title of an alias is the alias itself, which can contain a slash
-		const described = isFile ? splitRowPath(row) : row;
-		if (!this.store.shown) return described;
-		return { ...described, icon: getNativeIconId(this.store.resolve(path).icon, path) };
 	}
 
 	private processSuggestionItem(item: HTMLElement) {

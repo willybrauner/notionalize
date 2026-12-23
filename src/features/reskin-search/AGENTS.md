@@ -33,10 +33,11 @@ Icons are rendered before `.suggestion-title` (flex row with 6px margin-right), 
 1. `MutationObserver` watches `document.body` for added nodes
 2. When a `.suggestion-item` is added (or a container with `.suggestion-item` children), `processSuggestionItem` is called
 3. Items outside a `.prompt` ancestor are not reskinned. Only the inline `[[` link completions (their container has the `.prompt-instructions` footer, "Type # to link heading") get the note icon before the title + folder lines (`addLinkIcon`): the file is `<folder><title>.md` (or `<folder><title>` for other files); headings, blocks, new or unresolved names get an empty slot so titles stay aligned. Same helper and look as the title mention "@" popover: `icons/prependSuggestionIcon.ts`, `.notional-suggestion-with-icon`
-4. The quick switcher's rows go through `patchQuickSwitcher.ts` as well, which patches two methods of its modal (Obsidian 1.16):
+4. The quick switcher's rows go through `patchQuickSwitcher.ts` as well (Obsidian 1.16):
    - `attachRowEvents`, called on each row rendered in the page: a modal opened over a phone's sidebar lives in the sidebar's document, out of the observer's reach
-   - `describePromptRow` (a symbol), the data of a row: with the native interface on an iPhone, iOS draws the rows from it and the page's are hidden. While that list is shown, the file name becomes the title, the folder the note (`splitRowPath`) and the note's icon a registered Obsidian icon (`getNativeIconId`)
-   - Don't replace `renderSuggestion`: Obsidian then gives up the iOS list (`drawsSharedRows()`), with its swipe and its menu. The icons there have a single color: Obsidian sends them as black images, tinted by iOS
+   - `onOpen` drops `nativeResults`: with the native interface on an iPhone, iOS draws the rows from their data and the page's are hidden. That list was tried: it puts the icon on the right, in gray, and takes no other position or color
+   - `attachRowSwipe.ts` adds the swipe of the iOS list back, with the label and action Obsidian gives for the row (`leftSwipe` of the `describePromptRow` symbol, `onNativePromptAction`). The long press menu is Obsidian's
+   - Don't replace `renderSuggestion` instead: `drawsSharedRows()` turns false, and on mobile Obsidian then makes the rows draggable, which competes with the long press
 5. Extends `Feature`: the observer is disconnected in `onunload`. Items already reskinned are left as they are (lists are rebuilt on every keystroke, none is open while the settings tab turns the feature off)
 
 ### CSS hooks

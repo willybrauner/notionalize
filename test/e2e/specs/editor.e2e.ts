@@ -29,34 +29,43 @@ describe('editor and navigation', () => {
 				folder,
 				title: el.querySelector('.suggestion-title')?.textContent,
 				icons: el.querySelectorAll('.suggestion-title .notional-icon-suggestion svg, .suggestion-flair svg').length,
-				iosList: app.internalPlugins.plugins.switcher.instance.activeModal.nativeResults.isShown as boolean,
+				// Rows handed to iOS on an iPhone with the native interface (Obsidian 1.16)
+				iosList: !!app.internalPlugins.plugins.switcher.instance.activeModal.nativeResults,
 			};
 		});
-		// Without the native interface: rows in the page, one icon each
 		expect(item).toEqual({ folder: 'Projects/Alpha', title: 'Alpha', icons: 1, iosList: false });
 		await page().press('Escape');
 	});
 
-	// iPhone with the native interface: iOS draws the rows from this data (Obsidian 1.16)
-	it('reskin-search: gives the iOS list the name, the folder and the icon, and keeps its gestures', async () => {
+	it('reskin-search: a touch swipe to the left on a quick switcher row searches its file menu, a long press opens it', async () => {
 		await page().evaluate(() => app.commands.executeCommandById('switcher:open'));
 		await page().waitFor(() => document.activeElement?.classList.contains('prompt-input'));
-		await page().evaluate(() => {
-			const modal = app.internalPlugins.plugins.switcher.instance.activeModal;
-			modal.nativeResults.open({ onChange: () => {}, onChoose: () => {}, getPageSize: () => null });
-			modal.inputEl.value = 'Alpha';
-			modal.onInput();
-		});
-		// The icon is drawn to an image the first time
-		const row = await page().waitFor(() => {
-			const modal = app.internalPlugins.plugins.switcher.instance.activeModal;
-			const first = modal.nativeResults.read().rows[0];
-			return first?.image ? { ...first, keepsList: modal.drawsSharedRows() } : null;
-		});
-		expect(row).toMatchObject({
-			title: 'Alpha', matches: [[0, 5]], note: 'Projects/Alpha', menuKey: 'file:Projects/Alpha/Alpha.md', keepsList: true,
-		});
-		expect(row.leftSwipe).toHaveLength(1);
+		await page().type('Alpha');
+		await page().waitFor(() => !!document.querySelector('.prompt .notional-suggestion-swipeable'));
+		// Drags the first row by x, y; returns whether the switcher gave way to the menu of the file
+		const swipe = (x: number, y: number) => page().evaluate((dx: number, dy: number) => {
+			const row = document.querySelector('.prompt .notional-suggestion-swipeable')!;
+			const send = (type: string, ratio: number) => row.dispatchEvent(new PointerEvent(type, {
+				bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 200 + dx * ratio, clientY: 200 + dy * ratio,
+			}));
+			send('pointerdown', 0);
+			send('pointermove', 0.5);
+			send('pointermove', 1);
+			send('pointerup', 1);
+			return document.querySelector('.prompt-header-label')?.textContent ?? null;
+		}, x, y);
+
+		expect(await swipe(-40, 0)).toBe(null);
+		expect(await swipe(-90, 200)).toBe(null);
+		expect(await swipe(100, 0)).toBe(null);
+		// What Obsidian sends on a long press
+		await page().evaluate(() => document.querySelector('.prompt .notional-suggestion-swipeable')!
+			.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 })));
+		await page().waitFor(() => !!document.querySelector('.menu .menu-item'));
+		await page().press('Escape');
+		await page().waitFor(() => !document.querySelector('.menu'));
+
+		expect(await swipe(-90, 10)).toBe('Alpha');
 		await page().press('Escape');
 	});
 
