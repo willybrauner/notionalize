@@ -466,7 +466,7 @@ describe('plugin', () => {
 			const view = document.querySelector('.workspace-leaf.mod-active .view-content') as HTMLElement;
 			return {
 				leftovers: document.querySelectorAll('[class*="notional-timeline"]').length + (document.body.dataset.notionalTimelineCursor ? 1 : 0),
-				unknown: view.innerText.includes('unknown view type'),
+				unknown: /unknown view type/i.test(view.innerText),
 			};
 		});
 
@@ -486,7 +486,7 @@ describe('plugin', () => {
 			const view = document.querySelector('.workspace-leaf.mod-active .view-content') as HTMLElement;
 			return {
 				leftovers: document.querySelectorAll('[class*="notional-board"]').length,
-				unknown: view.innerText.includes('unknown view type'),
+				unknown: /unknown view type/i.test(view.innerText),
 			};
 		});
 
