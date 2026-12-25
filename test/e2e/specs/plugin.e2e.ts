@@ -497,6 +497,31 @@ describe('plugin', () => {
 		expect((await state()).unknown).toBe(false);
 	});
 
+	it('swap-swipes: on, the history takes one-finger swipes; off, two-finger ones', async () => {
+		await openFile(page(), 'Home.md');
+		await openFile(page(), 'Projects/Alpha/Alpha.md');
+		// What Obsidian sends on mobile: its history handler registers a callback when it takes the swipe
+		const isTaken = (points: number) => page().evaluate((fingers: number) => {
+			const callbacks: { cancel(): void }[] = [];
+			app.workspace.trigger('swipe', {
+				direction: 'x', points: fingers, startX: 0, x: 10, startY: 0, y: 0,
+				targetEl: document.querySelector('.workspace-leaf.mod-active .view-content'),
+				registerCallback: (callback: { cancel(): void }) => callbacks.push(callback),
+			});
+			callbacks.forEach(callback => callback.cancel());
+			return callbacks.length > 0;
+		}, points);
+
+		expect(await isTaken(2)).toBe(false);
+		expect(await isTaken(1)).toBe(true);
+		await settle();
+		await setFeature(page(), 'swap-swipes', false);
+		expect(await isTaken(1)).toBe(false);
+		expect(await isTaken(2)).toBe(true);
+		await settle();
+		await setFeature(page(), 'swap-swipes', true);
+	});
+
 	it('leaves nothing behind with every feature off, then turns them all back on', async () => {
 		await page().evaluate(async () => {
 			await app.workspace.getLeaf(true).openFile(app.vault.getAbstractFileByPath('Tasks/Tasks.base'));

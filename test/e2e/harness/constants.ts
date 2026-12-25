@@ -23,7 +23,7 @@ export const VAULT_ID = 'notionale2evault';
 
 // Features off by default, turned on for the specs (defaults.test.ts keeps the list in sync)
 export const OFF_BY_DEFAULT = [
-	'hide-base-extension', 'prettier', 'base-own-context',
+	'hide-base-extension', 'prettier', 'base-own-context', 'swap-swipes',
 	'tweak-accent', 'tweak-dark-background', 'tweak-typography', 'tweak-tabs', 'tweak-properties', 'tweak-bases-layout',
 ];
 

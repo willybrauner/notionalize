@@ -65,3 +65,4 @@ The test instance stays off your screen, so keep working: as soon as its window 
 | table-clipboard | A copy at `<body>` reaches the focused table; off, it does not | | Cmd+C / Cmd+V on keyboard-selected table cells |
 | hide-base-extension | Off restores ".base" in the links, on hides it again | | Links to `.base` files show no extension inside a base |
 | base-own-context | Off restores the native controller method, on patches it again | | A base in a tab keeps `this` when another note becomes active |
+| swap-swipes | On, a one-finger swipe goes to the history; off, a two-finger one does | Fingers swapped in the main area only | On a phone: one finger goes back and forward, two open each sidebar, one closes it |

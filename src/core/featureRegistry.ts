@@ -21,6 +21,7 @@ import { TitleMentionFeature } from '../features/title-mention/title-mention';
 import { TableClipboardFeature } from '../features/table-clipboard/table-clipboard';
 import { BaseOwnContextFeature } from '../features/base-own-context/base-own-context';
 import { IconsFeature } from '../features/icons/icons';
+import { SwapSwipesFeature } from '../features/swap-swipes/swap-swipes';
 import { VisualTweakFeature } from '../features/visual-tweaks/visual-tweaks';
 
 /**
@@ -177,6 +178,14 @@ export const FEATURES: readonly FeatureDefinition[] = [
 		description: 'Give notes and folders an icon and a color, shown in the explorer, tabs, headers and links.',
 		section: 'Icons',
 		create: ctx => new IconsFeature(ctx),
+	}),
+	defineFeature({
+		id: 'swap-swipes',
+		name: 'Swipe to go back and forward',
+		description: 'On mobile, swipe with one finger to go back and forward, and with two fingers to open the sidebars.',
+		section: 'Editor',
+		defaultEnabled: false,
+		create: ctx => new SwapSwipesFeature(ctx),
 	}),
 	defineFeature({
 		id: 'tweak-accent',

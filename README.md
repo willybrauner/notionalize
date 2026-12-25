@@ -96,7 +96,7 @@ Also: [folder-scoped bases](docs/features/auto-base-filter.md) (a base shows its
 - [Tag colors](docs/features/tag-colors.md): right-click a tag, pick a color.
 - [Media drop](docs/features/media-drop.md): dropped files go to an `_assets` folder next to the note, images converted to WebP.
 - [Clean search results](docs/features/reskin-search.md): file name, icon and folder in the quick switcher.
-- [Format on save](docs/features/prettier.md), [Hide .base in links](docs/features/hide-base-extension.md), [Bases keep their own context](docs/features/base-own-context.md) (off by default).
+- [Format on save](docs/features/prettier.md), [Hide .base in links](docs/features/hide-base-extension.md), [Bases keep their own context](docs/features/base-own-context.md), [Swipe to go back and forward](docs/features/swap-swipes.md) on mobile (off by default).
 
 ### Visual tweaks
 
@@ -138,6 +138,7 @@ Every feature is a toggle in _Settings → Notionalize_, with a link to its page
 | Editor        | [Media drop](docs/features/media-drop.md)                                     | On      |              |
 | Editor        | [Format on save](docs/features/prettier.md)                                   | Off     |              |
 | Editor        | [Mentions in titles](docs/features/title-mention.md)                          | On      |              |
+| Editor        | [Swipe to go back and forward](docs/features/swap-swipes.md)                  | Off     |              |
 | Visual tweaks | The six tweaks above                                                          | Off     |              |
 
 ---
